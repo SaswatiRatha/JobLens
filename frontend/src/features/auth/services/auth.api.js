@@ -6,47 +6,30 @@ const api = axios.create({
 });
 
 export const register = async ({ name, email, password }) => {
-  try {
-    const response = await api.post("/api/auth/register", {
-      name,
-      email,
-      password,
-    });
+  const response = await api.post("/api/auth/register", {
+    name,
+    email,
+    password,
+  });
 
-    return response;
-  } catch (err) {
-    console.error(`Something went wrong: ${err.message}`);
-    throw err;
-  }
+  return response.data.data;
 };
 
 export const login = async ({ email, password }) => {
-  try {
-    const response = await api.post("/api/auth/login", {
-      email,
-      password,
-    });
+  const response = await api.post("/api/auth/login", {
+    email,
+    password,
+  });
 
-    return response;
-  } catch (err) {
-    console.error(`Something went wrong: ${err.message}`);
-    throw err;
-  }
+  return response.data.data;
 };
 
 export const logout = async () => {
-  try {
-    const response = await api.post("/api/auth/logout", {});
-
-    return response;
-  } catch (err) {
-    console.error(`Something went wrong: ${err.message}`);
-    throw err;
-  }
+  const response = await api.post("/api/auth/logout", {});
+  return response.data;
 };
 
 export const getProfile = async () => {
   const response = await api.get("/api/auth/profile");
-
-  return response;
+  return response.data.data;
 };

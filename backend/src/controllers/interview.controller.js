@@ -36,13 +36,12 @@ export const generateInterviewReportController = async (req, res) => {
       data: interviewReport,
     });
   } catch (err) {
-    console.error("Interview generation failed:", err);
+    console.error("Interview generation failed:", err.message);
 
-    const message = err?.message?.includes("authentication")
-      ? "AI service authentication failed. Check the Anthropic API key."
-      : "Unable to generate the interview report.";
-
-    return res.status(500).json({ message });
+    return res.status(500).json({
+      message:
+        "The report service is unavailable right now. Please try again shortly.",
+    });
   }
 };
 
@@ -113,7 +112,11 @@ export const deleteInterviewReportByIdController = async (req, res) => {
 export const generateResumePdfController = async (req, res) => {
   try {
     const { reportId } = req.params;
-    const report = await InterviewReportModel.findById(reportId);
+
+    const report = await InterviewReportModel.findOne({
+      _id: reportId,
+      user: req.user.id,
+    });
 
     if (!report) {
       return res.status(404).json({

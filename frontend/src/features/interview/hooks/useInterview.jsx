@@ -25,9 +25,6 @@ export const useInterview = () => {
         const reportData = response?.data ?? response;
         setReport(reportData);
         return reportData;
-      } catch (err) {
-        console.error(err.message);
-        throw err;
       } finally {
         setLoading(false);
       }
@@ -42,8 +39,6 @@ export const useInterview = () => {
         const response = await getInterviewReportById(interviewId);
         const reportData = response?.data ?? response;
         setReport(reportData);
-      } catch (err) {
-        console.error(err.message);
       } finally {
         setLoading(false);
       }
@@ -60,8 +55,6 @@ export const useInterview = () => {
         setReports((currentReports) =>
           currentReports.filter((report) => report._id !== reportId),
         );
-      } catch (err) {
-        console.error(err.message);
       } finally {
         setLoading(false);
       }
@@ -75,9 +68,6 @@ export const useInterview = () => {
       const response = await getAllInterviewReports();
       const reportList = response?.data ?? response ?? [];
       setReports(reportList);
-    } catch (err) {
-      console.error(err.message);
-      setReports([]);
     } finally {
       setLoading(false);
     }
@@ -89,9 +79,6 @@ export const useInterview = () => {
       try {
         const response = await generateResumePdf(reportId);
         return response;
-      } catch (err) {
-        console.error(err.message);
-        throw err;
       } finally {
         setLoading(false);
       }

@@ -5,6 +5,7 @@ import Footer from "../../../components/Footer";
 import AuthIntro from "../components/AuthIntro";
 import { useState } from "react";
 import ShowPassword from "../components/ShowPassword";
+import { getApiErrorMessage } from "../../../utils/getApiErrorMessage";
 
 const Register = () => {
   const { loading, handleRegister } = useAuth();
@@ -13,22 +14,26 @@ const Register = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    await handleRegister({ name, email, password });
-    setName("");
-    setEmail("");
-    setPassword("");
-  };
+    setError("");
 
-  if (loading) {
-    return (
-      <main>
-        <h1>Loading...</h1>
-      </main>
-    );
-  }
+    try {
+      await handleRegister({ name, email, password });
+      setName("");
+      setEmail("");
+      setPassword("");
+    } catch (err) {
+      setError(
+        getApiErrorMessage(
+          err,
+          "We couldn't create your account. Please try again.",
+        ),
+      );
+    }
+  };
 
   return (
     <main>
@@ -38,14 +43,24 @@ const Register = () => {
         <div className="form-container">
           <h1>Register</h1>
           <form onSubmit={handleSubmit}>
+            {error && (
+              <p className="form-message error-message" role="alert">
+                {error}
+              </p>
+            )}
             <div className="input-group">
               <label htmlFor="name">Name</label>
               <input
                 type="text"
                 id="name"
                 name="name"
+                autoComplete="name"
+                required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setError("");
+                }}
                 placeholder="Enter your fullname"
               />
             </div>
@@ -56,8 +71,13 @@ const Register = () => {
                 type="email"
                 id="email"
                 name="email"
+                autoComplete="email"
+                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError("");
+                }}
                 placeholder="Enter your email"
               />
             </div>
@@ -68,8 +88,13 @@ const Register = () => {
                 type={showPassword ? "text" : "password"}
                 id="password"
                 name="password"
+                autoComplete="new-password"
+                required
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError("");
+                }}
                 placeholder="Enter your password"
               />
               <ShowPassword
@@ -83,7 +108,13 @@ const Register = () => {
               Already have an account? <Link to={"/login"}>Login here</Link>
             </p>
 
-            <button className="button primary-button">Register</button>
+            <button
+              className="button primary-button"
+              type="submit"
+              disabled={loading}
+            >
+              {loading ? "Creating account..." : "Register"}
+            </button>
           </form>
         </div>
       </div>

@@ -12,11 +12,9 @@ const useAuth = () => {
   const handleLogin = async ({ email, password }) => {
     setLoading(true);
     try {
-      const data = await login({ email, password });
-      setUser(data.data);
+      const currentUser = await login({ email, password });
+      setUser(currentUser);
       navigate("/");
-    } catch (err) {
-      console.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -25,11 +23,9 @@ const useAuth = () => {
   const handleRegister = async ({ name, email, password }) => {
     setLoading(true);
     try {
-      const data = await register({ name, email, password });
-      setUser(data.data);
+      const currentUser = await register({ name, email, password });
+      setUser(currentUser);
       navigate("/");
-    } catch (err) {
-      console.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -40,8 +36,6 @@ const useAuth = () => {
     try {
       await logout();
       setUser(null);
-    } catch (err) {
-      console.error(err.message);
     } finally {
       setLoading(false);
     }

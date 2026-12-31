@@ -1,10 +1,24 @@
 import { Link } from "react-router";
+import { useState } from "react";
 import { useTheme } from "../features/theme/useTheme.js";
+import { getApiErrorMessage } from "../utils/getApiErrorMessage";
 import logo from "../assets/logo.png";
 import "./Navbar.scss";
 
 const Navbar = ({ user, loading, onLogout, showLogout = false }) => {
   const { theme, toggleTheme } = useTheme();
+  const [logoutError, setLogoutError] = useState("");
+
+  const handleLogout = async () => {
+    setLogoutError("");
+    try {
+      await onLogout();
+    } catch (error) {
+      setLogoutError(
+        getApiErrorMessage(error, "We couldn't sign you out. Please try again."),
+      );
+    }
+  };
 
   return (
     <nav className="site-nav" aria-label="Main navigation">
@@ -33,12 +47,17 @@ const Navbar = ({ user, loading, onLogout, showLogout = false }) => {
             <button
               className="logout-button"
               type="button"
-              onClick={onLogout}
+              onClick={handleLogout}
               disabled={loading}
             >
               <span aria-hidden="true">↗</span>
               {loading ? "Signing out" : "Logout"}
             </button>
+            {logoutError && (
+              <p className="logout-error" role="alert">
+                {logoutError}
+              </p>
+            )}
           </>
         )}
       </div>

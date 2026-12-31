@@ -6,6 +6,7 @@ import LoadingState from "../../../components/LoadingState";
 import useAuth from "../../auth/hooks/useAuth";
 import "../report.scss";
 import { useInterview } from "../hooks/useInterview";
+import { getApiErrorMessage } from "../../../utils/getApiErrorMessage";
 
 const Interview = () => {
   const { state } = useLocation();
@@ -72,8 +73,12 @@ const Interview = () => {
 
       setTimeout(() => URL.revokeObjectURL(pdfUrl), 1500);
     } catch (error) {
-      console.error("Resume PDF generation failed:", error);
-      setPdfError("Unable to generate the PDF preview. Please try again.");
+      setPdfError(
+        getApiErrorMessage(
+          error,
+          "We couldn't generate the PDF. Please try again.",
+        ),
+      );
     } finally {
       setPdfLoading(false);
     }

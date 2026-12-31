@@ -6,29 +6,64 @@ import BlacklistToken from "../models/blacklist.model.js";
 
 dotenv.config();
 
+const isDatabaseUnavailable = (err) =>
+  err?.name === "MongoServerSelectionError" ||
+  err?.name === "MongoNetworkError" ||
+  err?.name === "MongooseError" ||
+  /buffering timed out/i.test(err?.message ?? "");
+
+const respondToAuthError = (res, err, action, fallbackMessage) => {
+  console.error(
+    `[auth] ${action} failed:`,
+    err instanceof Error ? err.message : String(err),
+  );
+
+  if (err?.code === 11000) {
+    return res
+      .status(409)
+      .json({ message: "An account with this email already exists." });
+  }
+
+  if (isDatabaseUnavailable(err)) {
+    return res.status(503).json({
+      message: "Account services are temporarily unavailable. Please try again shortly.",
+    });
+  }
+
+  return res.status(500).json({ message: fallbackMessage });
+};
+
 export const registerUserController = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body ?? {};
 
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof email !== "string" ||
+      !email.trim() ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({
-        message: "Please provide username, email and password",
+        message: "Enter your name, email address, and password to continue.",
       });
     }
 
-    const isUserExists = await User.findOne({ email });
+    const normalizedEmail = email.trim();
+    const isUserExists = await User.findOne({ email: normalizedEmail });
 
     if (isUserExists) {
-      return res.status(400).json({
-        message: "Account already exists with this email id",
+      return res.status(409).json({
+        message: "An account with this email already exists. Try signing in instead.",
       });
     }
 
     const hash = await bcrypt.hash(password, 10);
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hash,
     });
 
@@ -38,7 +73,12 @@ export const registerUserController = async (req, res) => {
       { expiresIn: "1d" },
     );
 
-    res.cookie("token", token);
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    });
 
     res.status(201).json({
       message: "User registered successfully",
@@ -49,36 +89,43 @@ export const registerUserController = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error(err.message);
-    return res.status(500).json({
-      message: "Unable to register user",
-    });
+    return respondToAuthError(
+      res,
+      err,
+      "Registration",
+      "We couldn't create your account. Please try again.",
+    );
   }
 };
 
 export const loginUserController = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({
-        message: "Please provide email and password",
+        message: "Enter your email address and password to continue.",
       });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: email.trim() });
 
     if (!user) {
-      res.status(400).json({
-        message: "Invalid email or password",
+      return res.status(401).json({
+        message: "Email or password is incorrect.",
       });
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.password);
 
     if (!isPasswordValid) {
-      res.status(400).json({
-        message: "Invalid email or password",
+      return res.status(401).json({
+        message: "Email or password is incorrect.",
       });
     }
 
@@ -88,7 +135,12 @@ export const loginUserController = async (req, res) => {
       { expiresIn: "1d" },
     );
 
-    res.cookie("token", token);
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    });
 
     res.status(200).json({
       message: "User loggedIn successfully",
@@ -99,30 +151,47 @@ export const loginUserController = async (req, res) => {
       },
     });
   } catch (err) {
-    console.error(err.message);
-    return res.status(500).json({
-      message: "Unable to login user",
-    });
+    return respondToAuthError(
+      res,
+      err,
+      "Login",
+      "We couldn't sign you in. Please try again.",
+    );
   }
 };
 
 export const logoutUserController = async (req, res) => {
-  const token = req.cookies.token;
+  try {
+    const token = req.cookies.token;
 
-  if (token) {
-    await BlacklistToken.create({ token });
+    if (token) {
+      await BlacklistToken.create({ token });
+    }
+
+    res.clearCookie("token");
+
+    return res.status(200).json({
+      message: "You have been signed out.",
+    });
+  } catch (err) {
+    return respondToAuthError(
+      res,
+      err,
+      "Logout",
+      "We couldn't sign you out. Please try again.",
+    );
   }
-
-  res.clearCookie("token");
-
-  res.status(200).json({
-    message: "User logged out successfully",
-  });
 };
 
 export const userProfileController = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Your account could not be found. Please sign in again.",
+      });
+    }
 
     res.status(200).json({
       message: "Profile fetched successfully",
@@ -133,8 +202,11 @@ export const userProfileController = async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(400).json({
-      message: "User not found. Please login!",
-    });
+    return respondToAuthError(
+      res,
+      err,
+      "Profile lookup",
+      "We couldn't load your account. Please try again.",
+    );
   }
 };

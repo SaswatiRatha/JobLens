@@ -43,8 +43,12 @@ export const deleteInterviewReportById = async (reportId) => {
 };
 
 export const generateResumePdf = async (reportId) => {
-  const response = await api.post(`/api/interview/resume/pdf/${reportId}`, {
-    responseType: "blob",
-  });
+  const response = await api.post(
+    `/api/interview/resume/pdf/${reportId}`,
+    {},
+    {
+      responseType: "blob",
+    },
+  );
   return response.data;
 };

@@ -1,23 +1,54 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import LoadingState from "../../../components/LoadingState";
 import Navbar from "../../../components/Navbar";
 import Footer from "../../../components/Footer";
 import useAuth from "../../auth/hooks/useAuth";
 import { useInterview } from "../hooks/useInterview";
+import { getApiErrorMessage } from "../../../utils/getApiErrorMessage";
+import "../report.scss";
 
 const Reports = () => {
   const { user, handleLogout, loading: authLoading } = useAuth();
   const { loading, reports, getReports, deleteReportById } = useInterview();
   const hasFetchedRef = useRef(false);
+  const [error, setError] = useState("");
+
+  const loadReports = useCallback(async () => {
+    setError("");
+    try {
+      await getReports();
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "We couldn't load your reports. Please try again.",
+        ),
+      );
+    }
+  }, [getReports]);
 
   useEffect(() => {
     if (hasFetchedRef.current) return;
     hasFetchedRef.current = true;
-    getReports();
-  }, [getReports]);
+    loadReports();
+  }, [loadReports]);
 
   const hasReports = Array.isArray(reports) && reports.length > 0;
+
+  const handleDelete = async (reportId) => {
+    setError("");
+    try {
+      await deleteReportById(reportId);
+    } catch (requestError) {
+      setError(
+        getApiErrorMessage(
+          requestError,
+          "We couldn't delete this report. Please try again.",
+        ),
+      );
+    }
+  };
 
   return (
     <main className="report-page">
@@ -36,13 +67,29 @@ const Reports = () => {
           </div>
         </header>
 
+        {error && (
+          <div className="form-message error-message" role="alert">
+            <p>{error}</p>
+            {!hasReports && (
+              <button
+                className="button secondary-button"
+                type="button"
+                onClick={loadReports}
+                disabled={loading}
+              >
+                Try again
+              </button>
+            )}
+          </div>
+        )}
+
         {loading ? (
           <LoadingState
             title="Loading your reports"
             description="Fetching the latest saved interview insights for your account."
             variant="list"
           />
-        ) : !hasReports ? (
+        ) : !hasReports && error ? null : !hasReports ? (
           <div className="report-empty">
             <p>No reports yet.</p>
             <Link className="button primary-button" to="/">
@@ -90,7 +137,8 @@ const Reports = () => {
                   </Link>
                   <button
                     className="button error-button"
-                    onClick={() => deleteReportById(report._id)}
+                    onClick={() => handleDelete(report._id)}
+                    disabled={loading}
                   >
                     Delete Report
                   </button>

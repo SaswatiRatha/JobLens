@@ -7,7 +7,7 @@ export const userAuth = async (req, res, next) => {
 
     if (!token) {
       return res.status(401).json({
-        message: "Invalid token. Please login!",
+        message: "Please sign in to continue.",
       });
     }
 
@@ -15,7 +15,7 @@ export const userAuth = async (req, res, next) => {
 
     if (isTokenBlacklisted) {
       return res.status(401).json({
-        message: "Invalid token. Please login!",
+        message: "Your session has ended. Please sign in again.",
       });
     }
 
@@ -25,6 +25,25 @@ export const userAuth = async (req, res, next) => {
 
     next();
   } catch (err) {
-    res.status(500).json({ message: "Invalid token" });
+    if (err instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({
+        message: "Your session has expired. Please sign in again.",
+      });
+    }
+
+    console.error("[auth] Session verification failed:", err.message);
+    if (
+      err.name === "MongoServerSelectionError" ||
+      err.name === "MongoNetworkError" ||
+      /buffering timed out/i.test(err.message)
+    ) {
+      return res.status(503).json({
+        message: "Sign-in services are temporarily unavailable. Please try again shortly.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "We couldn't verify your session. Please try again.",
+    });
   }
 };

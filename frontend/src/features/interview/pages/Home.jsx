@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import LoadingState from "../../../components/LoadingState";
 import "../style.scss";
 import { useInterview } from "../hooks/useInterview";
+import { getApiErrorMessage } from "../../../utils/getApiErrorMessage";
 
 const Home = () => {
   // const { loading, generateReport } = useInterview();
@@ -72,7 +73,10 @@ const Home = () => {
       navigate("/interview", { state: { report: response?.data ?? response } });
     } catch (err) {
       setError(
-        err?.response?.data?.message || "Unable to generate the report.",
+        getApiErrorMessage(
+          err,
+          "We couldn't generate your report. Please try again.",
+        ),
       );
     }
   };

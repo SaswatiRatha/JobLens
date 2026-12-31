@@ -12,8 +12,8 @@ const ProtectedRoute = () => {
   useEffect(() => {
     const restoreUser = async () => {
       try {
-        const response = await getProfile();
-        setUser(response.data.data);
+        const profile = await getProfile();
+        setUser(profile);
       } catch {
         setUser(null);
       } finally {
